@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home — BAB III Pembuatan LKPD Digital</title>
+  <link rel="stylesheet" href="../public/style/style.css" />
+</head>
+<body class="cover-page">
+  <div class="cover-container">
+    <header class="cover-header">
+      <p class="cover-kicker">BAB III</p>
+      <h1 class="cover-title">
+        Pembuatan LKPD Digital Menggunakan HTML, CSS dan JavaScript.
+      </h1>
+      <p class="cover-subtitle">
+        Dokumentasi dan panduan pengembangan Lembar Kerja Peserta Didik (LKPD) digital berbasis web
+        untuk pembelajaran IPA kelas VIII SMP pada materi zat aditif dan adiktif.
+      </p>
+
+      <div class="cover-actions">
+        <a class="btn btn-primary" href="page.html?bagian=a">
+          Tampilan Artikel
+        </a>
+        <a class="btn btn-secondary" href="buku.html">
+          Tampilan Buku
+        </a>
+      </div>
+    </header>
+
+    <main class="toc-section">
+      <h2 class="toc-heading">Daftar Isi</h2>
+      <ol class="toc-list" id="tocList"></ol>
+    </main>
+  </div>
+
+  <footer class="cover-footer">
+    BAB III &mdash; Pembuatan LKPD Digital Menggunakan HTML, CSS dan JavaScript.
+  </footer>
+
+  <script src="data/bagian_a.js"></script>
+  <script src="data/bagian_b.js"></script>
+  <script src="data/bagian_c.js"></script>
+  <script src="data/bagian_d.js"></script>
+  <script src="data/bagian_e.js"></script>
+  <script src="data/daftar_pustaka.js"></script>
+  <script>
+    (function renderToc() {
+      const data = window.PANDUAN_DATA || {};
+      const order = [
+        data.bagian_a,
+        data.bagian_b,
+        data.bagian_c,
+        data.bagian_d,
+        data.bagian_e,
+        data.daftar_pustaka
+      ].filter(Boolean);
+
+      const list = document.getElementById("tocList");
+      list.innerHTML = order
+        .map((item) => {
+          const label = item.kode === "REF" ? "—" : item.kode + ".";
+          return `
+            <li class="toc-item">
+              <a class="toc-link" href="page.html?bagian=${encodeURIComponent(item.id)}">
+                <span class="toc-letter">${label}</span>
+                <div class="toc-body">
+                  <h3>${item.judul}</h3>
+                  <p>${item.ringkasan}</p>
+                </div>
+                <span class="toc-arrow" aria-hidden="true">&rarr;</span>
+              </a>
+            </li>
+          `;
+        })
+        .join("");
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mode Buku (A4) — BAB III Pembuatan LKPD Digital</title>
+  <link rel="stylesheet" href="../public/style/style.css" />
+  <link rel="stylesheet" href="../public/style/buku.css" />
+</head>
+<body class="book-body">
+  <header class="book-topbar">
+    <div class="book-topbar-left">
+      <a class="book-back-link" href="../index.html">Home</a>
+      <span class="book-topbar-sep" aria-hidden="true">|</span>
+      <span class="book-brand">BAB III: LKPD Digital</span>
+    </div>
+
+    <div class="book-topbar-right">
+      <select class="chapter-select" id="chapterSelect" aria-label="Lompat ke halaman"></select>
+      <button class="fullscreen-btn" id="fullscreenBtn" type="button">
+        Tampilkan Full
+      </button>
+    </div>
+  </header>
+
+  <main class="book-stage">
+    <div class="book-viewport">
+      <div class="book" id="book">
+        <div class="book-desk-shadow" aria-hidden="true"></div>
+        <div class="paper-stack paper-stack-left" id="stackLeft" aria-hidden="true"></div>
+        <div class="paper-stack paper-stack-right" id="stackRight" aria-hidden="true"></div>
+        <div class="cast-shadow cast-shadow-left" id="castLeft" aria-hidden="true"></div>
+        <div class="cast-shadow cast-shadow-right" id="castRight" aria-hidden="true"></div>
+        <div class="book-spine" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <div class="book-controls">
+      <button class="flip-btn" id="prevBtn" type="button">&larr; Sebelumnya</button>
+      <span class="page-indicator" id="pageIndicator">Home</span>
+      <button class="flip-btn" id="nextBtn" type="button">Berikutnya &rarr;</button>
+    </div>
+  </main>
+
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Pratinjau gambar">
+    <button class="lightbox-close" id="lightboxClose" type="button" aria-label="Tutup pratinjau">
+      &times;
+    </button>
+    <div class="lightbox-inner">
+      <img class="lightbox-img" id="lightboxImg" src="" alt="" />
+      <div class="lightbox-caption" id="lightboxCaption"></div>
+    </div>
+  </div>
+
+
+  <script src="data/bagian_a.js"></script>
+  <script src="data/bagian_b.js"></script>
+  <script src="data/bagian_c.js"></script>
+  <script src="data/bagian_d.js"></script>
+  <script src="data/bagian_e.js"></script>
+  <script src="data/daftar_pustaka.js"></script>
+
+  <script>
+    (function initResponsiveFlipBook() {
+      const data = window.PANDUAN_DATA || {};
+      const A = data.bagian_a;
+      const B = data.bagian_b;
+      const C = data.bagian_c;
+      const D = data.bagian_d;
+      const E = data.bagian_e;
+      const REF = data.daftar_pustaka;
+
+      function esc(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function formatText(text) {
+        let safe = esc(text);
+        const codeTerms = [
+          "index.html",
+          "style.css",
+          "href=&quot;#petunjuk&quot;",
+          "DOCTYPE",
+          "background-color",
+          "border-radius",
+          "text-align",
+          "a:hover",
+          "line-height",
+          "margin-bottom",
+          "padding",
+          "viewport",
+          ".html",
+          ".css"
+        ];
+        codeTerms.forEach((term) => {
+          const re = new RegExp(`(?<![\\w-])(${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(?![\\w-])`, "g");
+          safe = safe.replace(re, "<code>$1</code>");
+        });
+        return safe;
+      }
+
+      function renderBlock(block) {
+        if (!block) return "";
+        switch (block.type) {
+          case "paragraph":
+            return `<p class="book-p">${formatText(block.text)}</p>`;
+          case "subheading":
+            return `<h2 class="book-h2">${esc(block.number)}. ${esc(block.text)}</h2>`;
+          case "callout":
+            return `<div class="book-callout"><strong>${esc(block.title)}</strong>${formatText(block.text)}</div>`;
+          case "cards":
+            return `
+              <div class="book-defs">
+                ${block.items
+                  .map(
+                    (c) => `
+                  <div class="book-def">
+                    <h4>${esc(c.badge)} &mdash; ${esc(c.title)}</h4>
+                    <p>${esc(c.desc)}</p>
+                  </div>`
+                  )
+                  .join("")}
+              </div>
+            `;
+          case "figure":
+            return `
+              <figure class="book-fig">
+                <div class="book-fig-frame" data-zoom-src="${esc(block.src)}" data-zoom-caption="${esc(block.caption)}" title="Klik untuk memperbesar">
+                  <img src="${esc(block.src)}" alt="${esc(block.alt || block.caption)}" loading="lazy" />
+                </div>
+                <figcaption class="book-fig-cap">${esc(block.caption)}</figcaption>
+              </figure>
+            `;
+          case "figure_group":
+            return `
+              <div class="book-fig-pair">
+                ${block.items
+                  .map(
+                    (fig) => `
+                  <figure class="book-fig">
+                    <div class="book-fig-frame" data-zoom-src="${esc(fig.src)}" data-zoom-caption="${esc(fig.caption)}" title="Klik untuk memperbesar">
+                      <img src="${esc(fig.src)}" alt="${esc(fig.alt || fig.caption)}" loading="lazy" />
+                    </div>
+                    <figcaption class="book-fig-cap">${esc(fig.caption)}</figcaption>
+                  </figure>`
+                  )
+                  .join("")}
+              </div>
+            `;
+          case "product_link":
+            return `
+              <div class="book-product">
+                <strong>${esc(block.label)}</strong>
+                <a href="${esc(block.url)}" target="_blank" rel="noopener noreferrer">${esc(block.url)}</a>
+                <div>${esc(block.note)}</div>
+              </div>
+            `;
+          case "references":
+            return block.items
+              .map(
+                (r) => `
+                <div class="book-ref">
+                  ${esc(r.authors)} (${esc(r.year)}). ${esc(r.title)} <em>${esc(r.publication)}</em>
+                  <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.url)}</a>
+                </div>`
+              )
+              .join("");
+          default:
+            return "";
+        }
+      }
+
+      function renderSlice(section, start, end) {
+        return (section.blocks || []).slice(start, end).map(renderBlock).join("");
+      }
+
+    
+      const pagesData = [
+        {
+          label: "Sampul Depan",
+          bagian: "a",
+          isCover: true,
+          html: `
+            <div class="book-cover-inner">
+              <div>
+                <p class="book-cover-kicker">BAB III</p>
+                <h1 class="book-cover-title">Pembuatan LKPD Digital Menggunakan HTML, CSS dan JavaScript</h1>
+                <div class="book-cover-rule"></div>
+                <p class="book-cover-sub">
+                  Panduan pengembangan Lembar Kerja Peserta Didik (LKPD) digital berbasis web
+                  untuk pembelajaran IPA kelas VIII SMP pada materi zat aditif dan adiktif.
+                </p>
+              </div>
+              <div class="book-cover-meta">
+                Geser sampul ke kiri atau tekan Berikutnya untuk membuka buku
+              </div>
+            </div>
+          `
+        },
+        {
+          label: "Daftar Isi (Hal. ii)",
+          bagian: "a",
+          running: "Daftar Isi",
+          pageNum: "ii",
+          html: `
+            <h1 class="book-h1">Daftar Isi</h1>
+            <ul class="book-toc">
+              <li><button type="button" data-goto-page="2"><span>A. Pengenalan HTML, CSS, dan AI</span><span class="book-toc-pg">1</span></button></li>
+              <li><button type="button" data-goto-page="4"><span>B. Struktur Folder dan File index.html</span><span class="book-toc-pg">3</span></button></li>
+              <li><button type="button" data-goto-page="6"><span>C. Penyusunan Tampilan dengan CSS</span><span class="book-toc-pg">5</span></button></li>
+              <li><button type="button" data-goto-page="7"><span>&nbsp;&nbsp;&nbsp;Identitas, Petunjuk, dan Tujuan</span><span class="book-toc-pg">6</span></button></li>
+              <li><button type="button" data-goto-page="8"><span>&nbsp;&nbsp;&nbsp;Materi dan Ilustrasi</span><span class="book-toc-pg">7</span></button></li>
+              <li><button type="button" data-goto-page="9"><span>&nbsp;&nbsp;&nbsp;Aktivitas Pembelajaran</span><span class="book-toc-pg">8</span></button></li>
+              <li><button type="button" data-goto-page="10"><span>D. Praktik Menjalankan LKPD di Browser</span><span class="book-toc-pg">9</span></button></li>
+              <li><button type="button" data-goto-page="12"><span>E. Kesimpulan</span><span class="book-toc-pg">11</span></button></li>
+              <li><button type="button" data-goto-page="13"><span>Daftar Pustaka</span><span class="book-toc-pg">12</span></button></li>
+            </ul>
+          `
+        },
+        {
+          label: "Hal. 1 — Bagian A (1)",
+          bagian: "a",
+          running: "A. Pengenalan HTML, CSS, dan AI",
+          pageNum: "1",
+          html: `<h1 class="book-h1">A. ${esc(A.judul)}</h1>${renderSlice(A, 0, 3)}`
+        },
+        {
+          label: "Hal. 2 — Bagian A (2)",
+          bagian: "a",
+          running: "A. Pengenalan HTML, CSS, dan AI",
+          pageNum: "2",
+          html: `${renderSlice(A, 3, 5)}`
+        },
+        {
+          label: "Hal. 3 — Bagian B.1",
+          bagian: "b",
+          running: "B. Struktur Folder dan File index.html",
+          pageNum: "3",
+          html: `<h1 class="book-h1">B. ${esc(B.judul)}</h1>${renderSlice(B, 0, 5)}`
+        },
+        {
+          label: "Hal. 4 — Bagian B.2",
+          bagian: "b",
+          running: "B. Struktur Folder dan File index.html",
+          pageNum: "4",
+          html: `${renderSlice(B, 5, 10)}`
+        },
+        {
+          label: "Hal. 5 — Bagian C.1",
+          bagian: "c",
+          running: "C. Penyusunan Tampilan & Aktivitas",
+          pageNum: "5",
+          html: `<h1 class="book-h1">C. ${esc(C.judul)}</h1>${renderSlice(C, 0, 4)}`
+        },
+        {
+          label: "Hal. 6 — Bagian C.2",
+          bagian: "c",
+          running: "C. Identitas, Petunjuk & Tujuan",
+          pageNum: "6",
+          html: `${renderSlice(C, 4, 8)}`
+        },
+        {
+          label: "Hal. 7 — Bagian C.3",
+          bagian: "c",
+          running: "C. Materi dan Ilustrasi",
+          pageNum: "7",
+          html: `${renderSlice(C, 8, 12)}`
+        },
+        {
+          label: "Hal. 8 — Bagian C.4",
+          bagian: "c",
+          running: "C. Aktivitas Pembelajaran",
+          pageNum: "8",
+          html: `${renderSlice(C, 12, 16)}`
+        },
+        {
+          label: "Hal. 9 — Bagian D.1",
+          bagian: "d",
+          running: "D. Praktik Menjalankan LKPD di Browser",
+          pageNum: "9",
+          html: `<h1 class="book-h1">D. ${esc(D.judul)}</h1>${renderSlice(D, 0, 4)}`
+        },
+        {
+          label: "Hal. 10 — Bagian D.2",
+          bagian: "d",
+          running: "D. Publikasi & Pengujian Seluler",
+          pageNum: "10",
+          html: `${renderSlice(D, 4, 8)}`
+        },
+        {
+          label: "Hal. 11 — Bagian E",
+          bagian: "e",
+          running: "E. Kesimpulan",
+          pageNum: "11",
+          html: `<h1 class="book-h1">E. ${esc(E.judul)}</h1>${renderSlice(E, 0, 3)}`
+        },
+        {
+          label: "Hal. 12 — Daftar Pustaka",
+          bagian: "daftar_pustaka",
+          running: "Daftar Pustaka",
+          pageNum: "12",
+          html: `<h1 class="book-h1">${esc(REF.judul)}</h1>${renderSlice(REF, 0, 1)}`
+        },
+        {
+          label: "Hal. 13 — Penutup",
+          bagian: "daftar_pustaka",
+          running: "Penutup",
+          pageNum: "13",
+          html: `
+            <div class="book-colophon">
+              <h2>End</h2>
+              <p>
+                <a href="https://aesthetic-chebakia-5d6faf.netlify.app/" target="_blank" rel="noopener noreferrer">
+                  Buka Produk LKPD Digital (Netlify)
+                </a>
+              </p>
+            </div>
+          `
+        },
+        {
+          label: "Sampul Belakang",
+          bagian: "daftar_pustaka",
+          isCover: true,
+          html: `
+            <div class="book-cover-inner">
+              <div>
+                <p class="book-cover-kicker">Selesai</p>
+                <h2 class="book-cover-title">BAB III &mdash; LKPD Digital</h2>
+                <div class="book-cover-rule"></div>
+                <p class="book-cover-sub">
+                  Pembuatan LKPD Digital Menggunakan HTML, CSS dan JavaScript.
+                </p>
+              </div>
+              <div class="book-cover-meta">
+                <a href="../index.html" style="color:#ffffff; text-decoration:underline;">Kembali ke Halaman Sampul</a>
+              </div>
+            </div>
+          `
+        }
+      ];
+
+      const spreadLabels = [
+        "Sampul Depan",
+        "Hal. ii – 1",
+        "Hal. 2 – 3",
+        "Hal. 4 – 5",
+        "Hal. 6 – 7",
+        "Hal. 8 – 9",
+        "Hal. 10 – 11",
+        "Hal. 12 – 13",
+        "Sampul Belakang"
+      ];
+      const spreadOptions = [
+        "Sampul Depan",
+        "Daftar Isi & Hal. 1 (Bagian A)",
+        "Hal. 2–3 (Bagian A & B.1)",
+        "Hal. 4–5 (Bagian B.2 & C.1)",
+        "Hal. 6–7 (Bagian C.2 & C.3)",
+        "Hal. 8–9 (Bagian C.4 & D.1)",
+        "Hal. 10–11 (Bagian D.2 & E)",
+        "Hal. 12–13 (Daftar Pustaka & Penutup)",
+        "Sampul Belakang"
+      ];
+      const spreadBagian = ["a", "a", "b", "c", "c", "d", "e", "daftar_pustaka", "daftar_pustaka"];
+
+      const bookEl = document.getElementById("book");
+      const castLeft = document.getElementById("castLeft");
+      const castRight = document.getElementById("castRight");
+      const stackLeft = document.getElementById("stackLeft");
+      const stackRight = document.getElementById("stackRight");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const pageIndicator = document.getElementById("pageIndicator");
+      const chapterSelect = document.getElementById("chapterSelect");
+      const fullscreenBtn = document.getElementById("fullscreenBtn");
+
+      const mobileQuery = window.matchMedia("(max-width: 768px)");
+      let isMobile = mobileQuery.matches;
+      let sheetEls = [];
+      let totalSheets = 0;
+      let maxPos = 0;
+      let currentPos = 0;
+      let targetPos = 0;
+      let animState = null;
+      let dragState = null;
+
+      function renderFace(face, side, allowCorner) {
+        const cornerHtml = allowCorner
+          ? `<div class="corner-zone" data-turn="${side === "front" ? "next" : "prev"}"></div>`
+          : "";
+        if (face.isCover) {
+          return `
+            <div class="sheet-face sheet-${side} book-cover-face">
+              <div class="sheet-lighting"></div>
+              ${face.html}
+              ${cornerHtml}
+            </div>
+          `;
+        }
+        return `
+          <div class="sheet-face sheet-${side}">
+            <div class="sheet-lighting"></div>
+            <div class="page-running-head">
+              <span>${esc(face.running)}</span>
+              <span>BAB III</span>
+            </div>
+            <div class="page-inner">${face.html}</div>
+            <div class="page-footer"><span>${esc(face.pageNum)}</span></div>
+            ${cornerHtml}
+          </div>
+        `;
+      }
+
+      function buildBook(initialPageIndex) {
+        if (animState && animState.rafId) {
+          cancelAnimationFrame(animState.rafId);
+          animState = null;
+        }
+        dragState = null;
+
+        document.body.classList.toggle("is-mobile", isMobile);
+        bookEl.querySelectorAll(".sheet").forEach((el) => el.remove());
+        sheetEls = [];
+
+        if (isMobile) {
+         
+          totalSheets = pagesData.length;
+          maxPos = totalSheets - 1;
+          currentPos = Math.max(0, Math.min(maxPos, initialPageIndex));
+          targetPos = currentPos;
+
+          chapterSelect.innerHTML = pagesData
+            .map((p, i) => `<option value="${i}">${esc(p.label)}</option>`)
+            .join("");
+
+          sheetEls = pagesData.map((p, idx) => {
+            const el = document.createElement("div");
+            el.className = "sheet";
+            el.dataset.index = idx;
+            el.innerHTML =
+              renderFace(p, "front", idx < maxPos) +
+              `<div class="sheet-back-blank" aria-hidden="true"></div>`;
+            bookEl.appendChild(el);
+            return el;
+          });
+        } else {
+         
+          totalSheets = pagesData.length / 2;
+          maxPos = totalSheets;
+          const spreadIdx = initialPageIndex <= 0 ? 0 : Math.min(maxPos, Math.ceil(initialPageIndex / 2));
+          currentPos = spreadIdx;
+          targetPos = spreadIdx;
+
+          chapterSelect.innerHTML = spreadOptions
+            .map((lbl, i) => `<option value="${i}">${esc(lbl)}</option>`)
+            .join("");
+
+          for (let i = 0; i < totalSheets; i++) {
+            const el = document.createElement("div");
+            el.className = "sheet";
+            el.dataset.index = i;
+            el.innerHTML =
+              renderFace(pagesData[i * 2], "front", true) +
+              renderFace(pagesData[i * 2 + 1], "back", true);
+            bookEl.appendChild(el);
+            sheetEls.push(el);
+          }
+        }
+
+        syncStaticSheets();
+      }
+
+      function applySheetPhysics(sheetIndex, angleDeg) {
+        const maxDeg = isMobile ? 125 : 180;
+        const clamped = Math.max(0, Math.min(maxDeg, angleDeg));
+        const el = sheetEls[sheetIndex];
+
+        if (isMobile) {
+          const p = clamped / maxDeg;
+          const arc = Math.sin(p * Math.PI);
+          el.style.transform = `translateZ(${(arc * 6).toFixed(2)}px) rotateY(${(-clamped).toFixed(2)}deg)`;
+          el.style.opacity = String((1 - Math.max(0, (p - 0.55) / 0.45)).toFixed(3));
+          const frontLight = el.querySelector(".sheet-front .sheet-lighting");
+          if (frontLight) frontLight.style.opacity = String((arc * 0.85).toFixed(3));
+          castRight.style.opacity = String((arc * 0.65).toFixed(3));
+          el.style.zIndex = totalSheets + 30;
+        } else {
+          const rad = (clamped * Math.PI) / 180;
+          const arc = Math.sin(rad);
+          const liftZ = arc * 8;
+          el.style.transform = `translateZ(${liftZ.toFixed(2)}px) rotateY(${(-clamped).toFixed(2)}deg)`;
+
+          const frontLight = el.querySelector(".sheet-front .sheet-lighting");
+          const backLight = el.querySelector(".sheet-back .sheet-lighting");
+          if (frontLight) frontLight.style.opacity = clamped < 90 ? String((arc * 0.9).toFixed(3)) : "0";
+          if (backLight) backLight.style.opacity = clamped >= 90 ? String((arc * 0.9).toFixed(3)) : "0";
+
+          if (clamped < 90) {
+            castRight.style.opacity = String((arc * 0.85).toFixed(3));
+            castLeft.style.opacity = "0";
+          } else {
+            castRight.style.opacity = "0";
+            castLeft.style.opacity = String((arc * 0.85).toFixed(3));
+          }
+          el.style.zIndex = totalSheets + 30;
+        }
+      }
+
+      function clearShadows() {
+        castLeft.style.opacity = "0";
+        castRight.style.opacity = "0";
+        sheetEls.forEach((el) => {
+          const fl = el.querySelector(".sheet-front .sheet-lighting");
+          const bl = el.querySelector(".sheet-back .sheet-lighting");
+          if (fl) fl.style.opacity = "0";
+          if (bl) bl.style.opacity = "0";
+        });
+      }
+
+      function syncCoverSlide(pos) {
+        if (isMobile) {
+          bookEl.classList.remove("is-closed-front", "is-closed-back");
+        } else {
+          bookEl.classList.toggle("is-closed-front", pos === 0);
+          bookEl.classList.toggle("is-closed-back", pos === totalSheets);
+        }
+      }
+
+      function syncPaperStacks(pos) {
+        if (isMobile) {
+          const rightUnder = Math.max(0, maxPos - pos);
+          const rightW = Math.min(10, Math.round(rightUnder * 0.8));
+          stackRight.style.width = rightW + "px";
+          stackRight.style.right = -rightW + "px";
+          stackRight.style.opacity = rightW > 0 ? "1" : "0";
+        } else {
+          const leftUnder = Math.max(0, pos - 1);
+          const rightUnder = Math.max(0, totalSheets - pos - 1);
+          const leftW = leftUnder * 2;
+          const rightW = rightUnder * 2;
+
+          stackLeft.style.width = leftW + "px";
+          stackLeft.style.left = -leftW + "px";
+          stackLeft.style.opacity = leftW > 0 ? "1" : "0";
+
+          stackRight.style.width = rightW + "px";
+          stackRight.style.right = -rightW + "px";
+          stackRight.style.opacity = rightW > 0 ? "1" : "0";
+        }
+      }
+
+      function syncStaticSheets() {
+        clearShadows();
+        sheetEls.forEach((el, i) => {
+          if (isMobile) {
+            if (i < currentPos) {
+              el.style.transform = "rotateY(-125deg)";
+              el.style.opacity = "0";
+              el.style.pointerEvents = "none";
+              el.style.zIndex = i + 1;
+            } else {
+              el.style.transform = "rotateY(0deg)";
+              el.style.opacity = "1";
+              el.style.pointerEvents = i === currentPos ? "auto" : "none";
+              el.style.zIndex = totalSheets - i;
+            }
+          } else {
+            el.style.opacity = "";
+            el.style.pointerEvents = "auto";
+            if (i < currentPos) {
+              el.style.transform = "rotateY(-180deg)";
+              el.style.zIndex = i + 1;
+            } else {
+              el.style.transform = "rotateY(0deg)";
+              el.style.zIndex = totalSheets - i;
+            }
+          }
+        });
+
+        syncCoverSlide(currentPos);
+        syncPaperStacks(currentPos);
+        prevBtn.disabled = targetPos === 0;
+        nextBtn.disabled = targetPos === maxPos;
+        chapterSelect.value = String(targetPos);
+
+        if (isMobile) {
+          pageIndicator.textContent = `${pagesData[currentPos].pageNum ? "Hal. " + pagesData[currentPos].pageNum : pagesData[currentPos].label} (${currentPos + 1}/${totalSheets})`;
+        } else {
+          pageIndicator.textContent = spreadLabels[currentPos] || "";
+        }
+      }
+
+      function paperEase(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function animateSheet(sheetIndex, fromAngle, toAngle, duration, onComplete) {
+        if (animState && animState.rafId) {
+          cancelAnimationFrame(animState.rafId);
+        }
+        const startTime = performance.now();
+        animState = { sheetIndex, rafId: 0 };
+
+        function frame(now) {
+          const t = Math.min(1, (now - startTime) / duration);
+          const angle = fromAngle + (toAngle - fromAngle) * paperEase(t);
+          applySheetPhysics(sheetIndex, angle);
+
+          if (t < 1) {
+            animState.rafId = requestAnimationFrame(frame);
+          } else {
+            animState = null;
+            onComplete();
+          }
+        }
+        animState.rafId = requestAnimationFrame(frame);
+      }
+
+      function stepFlip() {
+        if (animState || currentPos === targetPos) return;
+
+        const goingForward = targetPos > currentPos;
+        const sheetIndex = goingForward ? currentPos : currentPos - 1;
+        const maxDeg = isMobile ? 125 : 180;
+        const fromAngle = goingForward ? 0 : maxDeg;
+        const toAngle = goingForward ? maxDeg : 0;
+        const nextCurrent = goingForward ? currentPos + 1 : currentPos - 1;
+
+        syncCoverSlide(nextCurrent);
+
+        const remaining = Math.abs(targetPos - nextCurrent);
+        const duration = remaining > 0 ? 220 : isMobile ? 420 : 520;
+
+        animateSheet(sheetIndex, fromAngle, toAngle, duration, () => {
+          currentPos = nextCurrent;
+          syncStaticSheets();
+          if (currentPos !== targetPos) {
+            stepFlip();
+          }
+        });
+      }
+
+      function flipTo(target) {
+        targetPos = Math.max(0, Math.min(maxPos, target));
+        prevBtn.disabled = targetPos === 0;
+        nextBtn.disabled = targetPos === maxPos;
+        chapterSelect.value = String(targetPos);
+        stepFlip();
+      }
+
+      prevBtn.addEventListener("click", () => flipTo(targetPos - 1));
+      nextBtn.addEventListener("click", () => flipTo(targetPos + 1));
+
+      chapterSelect.addEventListener("change", () => {
+        flipTo(Number(chapterSelect.value));
+      });
+
+      bookEl.addEventListener("click", (e) => {
+        const gotoPageBtn = e.target.closest("[data-goto-page]");
+        if (gotoPageBtn) {
+          const pIdx = Number(gotoPageBtn.dataset.gotoPage);
+          flipTo(isMobile ? pIdx : Math.ceil(pIdx / 2));
+          return;
+        }
+        const corner = e.target.closest("[data-turn]");
+        if (corner) {
+          if (corner.dataset.turn === "next") flipTo(targetPos + 1);
+          else flipTo(targetPos - 1);
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (lightbox.classList.contains("open")) return;
+        if (e.key === "ArrowRight") flipTo(targetPos + 1);
+        if (e.key === "ArrowLeft") flipTo(targetPos - 1);
+      });
+
+      bookEl.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 || animState) return;
+        if (e.target.closest("a, button, [data-zoom-src], [data-turn]")) return;
+
+        const rect = bookEl.getBoundingClientRect();
+        if (isMobile) {
+          dragState = {
+            startX: e.clientX,
+            width: rect.width,
+            dir: null,
+            sheetIndex: -1,
+            active: false,
+            angle: 0
+          };
+        } else {
+          const relX = e.clientX - rect.left;
+          const isRightHalf = relX >= rect.width / 2;
+          if (isRightHalf && currentPos < maxPos) {
+            dragState = {
+              dir: "next",
+              sheetIndex: currentPos,
+              startX: e.clientX,
+              width: rect.width / 2,
+              active: false,
+              angle: 0
+            };
+          } else if (!isRightHalf && currentPos > 0) {
+            dragState = {
+              dir: "prev",
+              sheetIndex: currentPos - 1,
+              startX: e.clientX,
+              width: rect.width / 2,
+              active: false,
+              angle: 180
+            };
+          }
+        }
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!dragState) return;
+        const dx = e.clientX - dragState.startX;
+
+        if (!dragState.active) {
+          if (Math.abs(dx) < 8) return;
+          if (isMobile) {
+            if (dx < 0 && currentPos < maxPos) {
+              dragState.dir = "next";
+              dragState.sheetIndex = currentPos;
+            } else if (dx > 0 && currentPos > 0) {
+              dragState.dir = "prev";
+              dragState.sheetIndex = currentPos - 1;
+            } else {
+              dragState = null;
+              return;
+            }
+          } else {
+            if (dragState.dir === "next" && currentPos === 0) syncCoverSlide(1);
+            else if (dragState.dir === "prev" && currentPos === maxPos) syncCoverSlide(maxPos - 1);
+          }
+          dragState.active = true;
+        }
+
+        const maxDeg = isMobile ? 125 : 180;
+        let angle;
+        if (dragState.dir === "next") {
+          const p = Math.max(0, Math.min(1, -dx / (dragState.width * 1.05)));
+          angle = p * maxDeg;
+        } else {
+          const p = Math.max(0, Math.min(1, dx / (dragState.width * 1.05)));
+          angle = maxDeg - p * maxDeg;
+        }
+        dragState.angle = angle;
+        applySheetPhysics(dragState.sheetIndex, angle);
+      });
+
+      function endDrag() {
+        if (!dragState) return;
+        const state = dragState;
+        dragState = null;
+        if (!state.active) return;
+
+        const maxDeg = isMobile ? 125 : 180;
+        const threshold = maxDeg * 0.22;
+        let finalAngle;
+        let finalPos;
+
+        if (state.dir === "next") {
+          const ok = state.angle > threshold;
+          finalAngle = ok ? maxDeg : 0;
+          finalPos = ok ? state.sheetIndex + 1 : state.sheetIndex;
+        } else {
+          const ok = state.angle < maxDeg - threshold;
+          finalAngle = ok ? 0 : maxDeg;
+          finalPos = ok ? state.sheetIndex : state.sheetIndex + 1;
+        }
+
+        const remainingDeg = Math.abs(finalAngle - state.angle);
+        const duration = Math.max(150, Math.min(420, remainingDeg * 2.3));
+
+        syncCoverSlide(finalPos);
+        animateSheet(state.sheetIndex, state.angle, finalAngle, duration, () => {
+          currentPos = finalPos;
+          targetPos = finalPos;
+          syncStaticSheets();
+        });
+      }
+
+      window.addEventListener("pointerup", endDrag);
+      window.addEventListener("pointercancel", endDrag);
+
+     
+      const lightbox = document.getElementById("lightbox");
+      const lightboxImg = document.getElementById("lightboxImg");
+      const lightboxCaption = document.getElementById("lightboxCaption");
+      const lightboxClose = document.getElementById("lightboxClose");
+
+      bookEl.addEventListener("click", (e) => {
+        const frame = e.target.closest("[data-zoom-src]");
+        if (!frame) return;
+        lightboxImg.src = frame.getAttribute("data-zoom-src");
+        lightboxImg.alt = frame.getAttribute("data-zoom-caption");
+        lightboxCaption.textContent = frame.getAttribute("data-zoom-caption");
+        lightbox.classList.add("open");
+      });
+
+      function closeLightbox() {
+        lightbox.classList.remove("open");
+      }
+
+      lightboxClose.addEventListener("click", closeLightbox);
+      lightbox.addEventListener("click", (e) => {
+        if (e.target === lightbox) closeLightbox();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeLightbox();
+      });
+
+     
+      function handleViewportChange(e) {
+        const nextMobile = e.matches;
+        if (nextMobile === isMobile) return;
+        const approxPageIdx = isMobile
+          ? currentPos
+          : currentPos === 0
+            ? 0
+            : Math.min(pagesData.length - 1, currentPos * 2 - 1);
+        isMobile = nextMobile;
+        buildBook(approxPageIdx);
+      }
+
+      if (mobileQuery.addEventListener) {
+        mobileQuery.addEventListener("change", handleViewportChange);
+      } else if (mobileQuery.addListener) {
+        mobileQuery.addListener(handleViewportChange);
+      }
+
+     
+      function updateFullscreenLabel() {
+        const isFull = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        fullscreenBtn.textContent = isFull ? "Keluar Full" : "Tampilkan Full";
+        document.body.classList.toggle("is-fullscreen", isFull);
+      }
+
+      fullscreenBtn.addEventListener("click", () => {
+        const isFull = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        if (!isFull) {
+          const el = document.documentElement;
+          if (el.requestFullscreen) el.requestFullscreen();
+          else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        } else {
+          if (document.exitFullscreen) document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        }
+      });
+
+      document.addEventListener("fullscreenchange", updateFullscreenLabel);
+      document.addEventListener("webkitfullscreenchange", updateFullscreenLabel);
+
+     
+      const params = new URLSearchParams(window.location.search);
+      const reqBagian = params.get("bagian");
+      const bagianToPageIdx = { a: 2, b: 4, c: 6, d: 10, e: 12, daftar_pustaka: 13 };
+      const startPage = reqBagian && bagianToPageIdx[reqBagian] !== undefined ? bagianToPageIdx[reqBagian] : 0;
+
+      buildBook(startPage);
+    })();
+  </script>
+</body>
+</html>

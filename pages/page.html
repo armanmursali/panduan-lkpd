@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BAB III — Pembuatan LKPD Digital</title>
+  <link rel="stylesheet" href="../public/style/style.css" />
+</head>
+<body>
+  <div class="reader-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Navigasi BAB III">
+      <div class="sidebar-brand">
+        <a href="../index.html">
+          <strong>BAB III: LKPD Digital</strong>
+          <span>HTML, CSS &amp; AI &mdash; IPA Kelas VIII</span>
+        </a>
+      </div>
+
+      <div class="sidebar-scroll">
+        <p class="sidebar-group-title">Daftar Bagian</p>
+        <ul class="nav-list" id="mainNav"></ul>
+
+        <div id="subnavWrapper" style="display: none;">
+          <p class="sidebar-group-title">Sub-bagian</p>
+          <ul class="subnav-list" id="subNav"></ul>
+        </div>
+      </div>
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Konten Utama -->
+    <div class="reader-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button
+            class="menu-btn"
+            id="menuBtn"
+            type="button"
+            aria-label="Buka menu navigasi"
+          >
+            &#9776;
+          </button>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="../index.html">Home</a>
+            <span>/</span>
+            <strong id="breadcrumbCurrent">Memuat...</strong>
+          </nav>
+        </div>
+
+        <div class="topbar-right">
+          <div class="search-box">
+            <input
+              type="search"
+              id="searchInput"
+              class="search-input"
+              placeholder="Cari materi..."
+              autocomplete="off"
+            />
+            <div class="search-results" id="searchResults"></div>
+          </div>
+        </div>
+      </header>
+
+      <main class="article-wrap">
+        <article id="articleContainer"></article>
+        <nav class="chapter-nav" id="chapterNav" aria-label="Navigasi antar bagian"></nav>
+      </main>
+    </div>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Pratinjau gambar">
+    <button class="lightbox-close" id="lightboxClose" type="button" aria-label="Tutup pratinjau">
+      &times;
+    </button>
+    <div class="lightbox-inner">
+      <img class="lightbox-img" id="lightboxImg" src="" alt="" />
+      <div class="lightbox-caption" id="lightboxCaption"></div>
+    </div>
+  </div>
+
+  <script src="data/bagian_a.js"></script>
+  <script src="data/bagian_b.js"></script>
+  <script src="data/bagian_c.js"></script>
+  <script src="data/bagian_d.js"></script>
+  <script src="data/bagian_e.js"></script>
+  <script src="data/daftar_pustaka.js"></script>
+
+  <script>
+    (function initReader() {
+      const data = window.PANDUAN_DATA || {};
+      const sections = [
+        data.bagian_a,
+        data.bagian_b,
+        data.bagian_c,
+        data.bagian_d,
+        data.bagian_e,
+        data.daftar_pustaka
+      ].filter(Boolean);
+
+      const params = new URLSearchParams(window.location.search);
+      const requestedId = params.get("bagian") || "a";
+      let currentIndex = sections.findIndex((s) => s.id === requestedId);
+      if (currentIndex === -1) currentIndex = 0;
+
+      const current = sections[currentIndex];
+      const fullTitle = current.kode === "REF" ? current.judul : `${current.kode}. ${current.judul}`;
+      document.title = `${fullTitle} — BAB III LKPD Digital`;
+
+      function esc(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function formatText(text) {
+        let safe = esc(text);
+        const codeTerms = [
+          "index.html",
+          "style.css",
+          "href=&quot;#petunjuk&quot;",
+          "DOCTYPE",
+          "background-color",
+          "border-radius",
+          "text-align",
+          "a:hover",
+          "line-height",
+          "margin-bottom",
+          "padding",
+          "viewport",
+          ".html",
+          ".css"
+        ];
+        codeTerms.forEach((term) => {
+          const re = new RegExp(`(?<![\\w-])(${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(?![\\w-])`, "g");
+          safe = safe.replace(re, "<code>$1</code>");
+        });
+        return safe;
+      }
+
+      const mainNav = document.getElementById("mainNav");
+      mainNav.innerHTML =
+        `<li class="nav-item"><a href="../index.html">Sampul &amp; Daftar Isi</a></li>` +
+        sections
+          .map((sec) => {
+            const label = sec.kode === "REF" ? sec.judul : `${sec.kode}. ${sec.judul}`;
+            return `
+              <li class="nav-item">
+                <a href="page.html?bagian=${encodeURIComponent(sec.id)}" class="${sec.id === current.id ? "active" : ""}">
+                  ${esc(label)}
+                </a>
+              </li>
+            `;
+          })
+          .join("");
+
+      const subheadings = (current.blocks || []).filter((b) => b.type === "subheading");
+      const subnavWrapper = document.getElementById("subnavWrapper");
+      const subNav = document.getElementById("subNav");
+      if (subheadings.length > 0) {
+        subnavWrapper.style.display = "block";
+        subNav.innerHTML = subheadings
+          .map((sh) => `<li><a href="#${esc(sh.id)}">${esc(sh.number)}. ${esc(sh.text)}</a></li>`)
+          .join("");
+      }
+
+      document.getElementById("breadcrumbCurrent").textContent = fullTitle;
+
+      function renderFigure(fig) {
+        return `
+          <figure class="figure-block">
+            <div class="figure-img-wrap" data-zoom-src="${esc(fig.src)}" data-zoom-caption="${esc(fig.caption)}" title="Klik untuk memperbesar gambar">
+              <img src="${esc(fig.src)}" alt="${esc(fig.alt || fig.caption)}" loading="lazy" />
+            </div>
+            <figcaption class="figure-caption">${esc(fig.caption)}</figcaption>
+          </figure>
+        `;
+      }
+
+      const blocksHtml = (current.blocks || [])
+        .map((block) => {
+          switch (block.type) {
+            case "paragraph":
+              return `<p class="content-p">${formatText(block.text)}</p>`;
+
+            case "subheading":
+              return `
+                <h2 class="content-subheading" id="${esc(block.id)}">
+                  ${esc(block.number)}. ${esc(block.text)}
+                </h2>
+              `;
+
+            case "callout":
+              return `
+                <aside class="callout">
+                  <div class="callout-title">${esc(block.title)}</div>
+                  <p>${formatText(block.text)}</p>
+                </aside>
+              `;
+
+            case "cards":
+              return `
+                <div class="def-grid">
+                  ${block.items
+                    .map(
+                      (c) => `
+                    <div class="def-item">
+                      <h4>${esc(c.badge)} &mdash; ${esc(c.title)}</h4>
+                      <p>${esc(c.desc)}</p>
+                    </div>
+                  `
+                    )
+                    .join("")}
+                </div>
+              `;
+
+            case "figure":
+              return renderFigure(block);
+
+            case "figure_group":
+              return `
+                <div class="figure-group">
+                  ${block.items.map(renderFigure).join("")}
+                </div>
+              `;
+
+            case "product_link":
+              return `
+                <div class="product-box">
+                  <h4>${esc(block.label)}</h4>
+                  <a class="product-url" href="${esc(block.url)}" target="_blank" rel="noopener noreferrer">${esc(block.url)}</a>
+                  <p>${esc(block.note)}</p>
+                </div>
+              `;
+
+            case "references":
+              return `
+                <div class="ref-list">
+                  ${block.items
+                    .map(
+                      (r) => `
+                    <div class="ref-item">
+                      ${esc(r.authors)} (${esc(r.year)}). ${esc(r.title)} <em>${esc(r.publication)}</em>
+                      <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.url)}</a>
+                    </div>
+                  `
+                    )
+                    .join("")}
+                </div>
+              `;
+
+            default:
+              return "";
+          }
+        })
+        .join("");
+
+      const kickerText = current.kode === "REF" ? "BAB III &mdash; Referensi" : "BAB III &mdash; Pembuatan LKPD Digital";
+
+      document.getElementById("articleContainer").innerHTML = `
+        <header class="article-header">
+          <p class="article-kicker">${kickerText}</p>
+          <h1 class="article-title">${esc(fullTitle)}</h1>
+          <p class="article-lead">${esc(current.ringkasan)}</p>
+        </header>
+        <div class="article-body">
+          ${blocksHtml}
+        </div>
+      `;
+
+      const prev = currentIndex > 0 ? sections[currentIndex - 1] : null;
+      const next = currentIndex < sections.length - 1 ? sections[currentIndex + 1] : null;
+      const chapterNav = document.getElementById("chapterNav");
+      chapterNav.innerHTML = `
+        ${
+          prev
+            ? `<a class="chapter-btn prev" href="page.html?bagian=${encodeURIComponent(prev.id)}">&larr; Sebelumnya</a>`
+            : `<a class="chapter-btn prev" href="../index.html">&larr; Sampul</a>`
+        }
+        ${
+          next
+            ? `<a class="chapter-btn next" href="page.html?bagian=${encodeURIComponent(next.id)}">Selanjutnya &rarr;</a>`
+            : `<a class="chapter-btn next" href="../index.html">Selesai &rarr;</a>`
+        }
+      `;
+
+      const sidebar = document.getElementById("sidebar");
+      const overlay = document.getElementById("sidebarOverlay");
+      const menuBtn = document.getElementById("menuBtn");
+
+      function closeSidebar() {
+        sidebar.classList.remove("open");
+        overlay.classList.remove("open");
+      }
+
+      menuBtn.addEventListener("click", () => {
+        sidebar.classList.toggle("open");
+        overlay.classList.toggle("open");
+      });
+
+      overlay.addEventListener("click", closeSidebar);
+
+      const lightbox = document.getElementById("lightbox");
+      const lightboxImg = document.getElementById("lightboxImg");
+      const lightboxCaption = document.getElementById("lightboxCaption");
+      const lightboxClose = document.getElementById("lightboxClose");
+
+      document.querySelectorAll("[data-zoom-src]").forEach((el) => {
+        el.addEventListener("click", () => {
+          lightboxImg.src = el.getAttribute("data-zoom-src");
+          lightboxImg.alt = el.getAttribute("data-zoom-caption");
+          lightboxCaption.textContent = el.getAttribute("data-zoom-caption");
+          lightbox.classList.add("open");
+        });
+      });
+
+      function closeLightbox() {
+        lightbox.classList.remove("open");
+      }
+
+      lightboxClose.addEventListener("click", closeLightbox);
+      lightbox.addEventListener("click", (e) => {
+        if (e.target === lightbox) closeLightbox();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeLightbox();
+      });
+
+      const searchInput = document.getElementById("searchInput");
+      const searchResults = document.getElementById("searchResults");
+
+      function extractSectionText(sec) {
+        const parts = [sec.judul, sec.ringkasan];
+        (sec.blocks || []).forEach((b) => {
+          if (b.text) parts.push(b.text);
+          if (b.title) parts.push(b.title);
+          if (b.caption) parts.push(b.caption);
+          if (b.note) parts.push(b.note);
+          if (b.items) {
+            b.items.forEach((it) => {
+              if (it.title) parts.push(it.title);
+              if (it.desc) parts.push(it.desc);
+              if (it.caption) parts.push(it.caption);
+              if (it.authors) parts.push(it.authors);
+              if (it.publication) parts.push(it.publication);
+            });
+          }
+        });
+        return parts.join(" ");
+      }
+
+      const searchIndex = sections.map((sec) => ({
+        sec,
+        text: extractSectionText(sec)
+      }));
+
+      searchInput.addEventListener("input", () => {
+        const q = searchInput.value.trim().toLowerCase();
+        if (!q) {
+          searchResults.classList.remove("open");
+          searchResults.innerHTML = "";
+          return;
+        }
+
+        const matches = searchIndex.filter((item) => item.text.toLowerCase().includes(q));
+        if (matches.length === 0) {
+          searchResults.innerHTML = `<div class="search-empty">Tidak ditemukan hasil untuk "${esc(q)}"</div>`;
+        } else {
+          searchResults.innerHTML = matches
+            .map(({ sec, text }) => {
+              const idx = text.toLowerCase().indexOf(q);
+              const start = Math.max(0, idx - 35);
+              const snippet = (start > 0 ? "..." : "") + text.slice(start, idx + 85) + "...";
+              return `
+                <a class="search-result-item" href="page.html?bagian=${encodeURIComponent(sec.id)}">
+                  <strong>${esc(sec.kode === "REF" ? sec.judul : sec.kode + ". " + sec.judul)}</strong>
+                  <span>${esc(snippet)}</span>
+                </a>
+              `;
+            })
+            .join("");
+        }
+        searchResults.classList.add("open");
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest(".search-box")) {
+          searchResults.classList.remove("open");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
